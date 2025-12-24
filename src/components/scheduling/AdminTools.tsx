@@ -43,6 +43,11 @@ export function AdminTools({ onResetAllVotes, onAddEvent }: AdminToolsProps) {
     setTitle('');
     setMinPlayers(1);
   };
+  
+  const handleMinPlayerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = parseInt(e.target.value, 10);
+    setMinPlayers(isNaN(value) ? 0 : value);
+  }
 
   return (
     <div className="grid gap-8 md:grid-cols-2 mt-4">
@@ -100,7 +105,7 @@ export function AdminTools({ onResetAllVotes, onAddEvent }: AdminToolsProps) {
             </div>
             <div className="space-y-2">
               <Label htmlFor="min-players">Min. Players</Label>
-              <Input id="min-players" type="number" min="1" value={minPlayers} onChange={(e) => setMinPlayers(parseInt(e.target.value, 10))} />
+              <Input id="min-players" type="number" min="1" value={minPlayers} onChange={handleMinPlayerChange} />
             </div>
           </div>
         </CardContent>
