@@ -7,6 +7,8 @@ import { useToast } from "@/hooks/use-toast";
 import type { Player, Day, TimeSlot } from "@/lib/types";
 import { Share2, Send } from "lucide-react";
 import { DAYS } from "@/lib/data";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 
 interface DiscordShareProps {
   players: Player[];
@@ -17,12 +19,23 @@ interface DiscordShareProps {
 export function DiscordShare({ players, availabilityCounts, timeSlots }: DiscordShareProps) {
   const { toast } = useToast();
   const [webhookUrl, setWebhookUrl] = useState('');
+  const [selectedDays, setSelectedDays] = useState<Day[]>([...DAYS]);
+
+  const handleDayToggle = (day: Day) => {
+    setSelectedDays(prev => 
+      prev.includes(day) ? prev.filter(d => d !== day) : [...prev, d]
+    );
+  };
 
   const generateMessage = () => {
+    if (selectedDays.length === 0) {
+      return "## ⚔️ **BattleGrid Schedule** ⚔️ ##\n\nPlease select at least one day to generate a report.";
+    }
+
     const totalPlayers = players.length;
     const bestSlots: { day: string, time: string, count: number }[] = [];
 
-    DAYS.forEach(day => {
+    selectedDays.forEach(day => {
       timeSlots.forEach(time => {
         const count = availabilityCounts[day as Day]?.[time as TimeSlot] ?? 0;
         if (count > totalPlayers / 2) { 
@@ -37,7 +50,7 @@ export function DiscordShare({ players, availabilityCounts, timeSlots }: Discord
       return timeSlots.indexOf(a.time as TimeSlot) - timeSlots.indexOf(b.time as TimeSlot);
     });
 
-    let message = "## ⚔️ **BattleGrid Schedule** ⚔️ ##\n\n";
+    let message = `## ⚔️ **BattleGrid Schedule for ${selectedDays.join(', ')}** ⚔️ ##\n\n`;
     message += `**Optimal Training Slots (>${Math.floor(totalPlayers / 2)}/${totalPlayers} players):**\n`;
 
     if (bestSlots.length > 0) {
@@ -45,7 +58,7 @@ export function DiscordShare({ players, availabilityCounts, timeSlots }: Discord
         message += `- **${slot.day} at ${slot.time}** (${slot.count}/${totalPlayers} available)\n`;
       });
     } else {
-      message += "- No time slots with high availability found.\n";
+      message += "- No time slots with high availability found for the selected days.\n";
     }
 
     message += "\n**Players Available for Top Slot:**\n";
@@ -63,6 +76,14 @@ export function DiscordShare({ players, availabilityCounts, timeSlots }: Discord
   };
 
   const handleCopyToClipboard = () => {
+    if (selectedDays.length === 0) {
+        toast({
+            variant: "destructive",
+            title: "No days selected",
+            description: "Please select at least one day.",
+        });
+        return;
+    }
     const message = generateMessage();
     navigator.clipboard.writeText(message).then(() => {
       toast({
@@ -86,6 +107,14 @@ export function DiscordShare({ players, availabilityCounts, timeSlots }: Discord
         description: "Please enter your Discord webhook URL.",
       });
       return;
+    }
+     if (selectedDays.length === 0) {
+        toast({
+            variant: "destructive",
+            title: "No days selected",
+            description: "Please select at least one day.",
+        });
+        return;
     }
 
     const message = generateMessage();
@@ -120,6 +149,21 @@ export function DiscordShare({ players, availabilityCounts, timeSlots }: Discord
 
   return (
     <div className="w-full space-y-4">
+        <div className="space-y-2">
+            <p className="text-sm font-medium">Select days to include in the report:</p>
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
+                {DAYS.map(day => (
+                    <div key={day} className="flex items-center space-x-2">
+                        <Checkbox
+                            id={`day-${day}`}
+                            checked={selectedDays.includes(day)}
+                            onCheckedChange={() => handleDayToggle(day)}
+                        />
+                        <Label htmlFor={`day-${day}`} className="cursor-pointer">{day}</Label>
+                    </div>
+                ))}
+            </div>
+        </div>
       <div className="flex flex-col sm:flex-row gap-2">
         <Input 
           type="url"
