@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { DAYS } from "@/lib/data";
 import type { Player, Day, TimeSlot, ScheduledEvent, EventType } from "@/lib/types";
 import { DiscordShare } from "./DiscordShare";
@@ -87,29 +88,38 @@ export function HeatmapView({ players, weekDates, events, timeSlots }: HeatmapVi
                     <CardDescription>Players who have marked themselves as available for upcoming events.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    {scheduledEventsWithAttendees.map(event => (
-                        <div key={event.id} className="border p-4 rounded-lg">
-                            <h3 className="font-bold">{event.title} - {event.day}, {event.time}</h3>
-                            <p className="text-sm text-muted-foreground">
-                                {event.attendees.length} / {event.minPlayers} players available.
-                            </p>
-                            {event.attendees.length > 0 ? (
-                                <div className="flex flex-wrap gap-2 mt-2">
-                                    {event.attendees.map(player => (
-                                         <div key={player.id} className="flex items-center gap-2 bg-muted p-2 rounded-md">
-                                            <Avatar className="h-6 w-6">
-                                                <AvatarImage src={`https://i.pravatar.cc/40?u=${player.id}`} alt={player.name} />
-                                                <AvatarFallback>{player.name.charAt(0)}</AvatarFallback>
-                                            </Avatar>
-                                            <span className="text-sm font-medium">{player.name}</span>
-                                        </div>
-                                    ))}
+                    {scheduledEventsWithAttendees.map(event => {
+                        const progress = Math.min((event.attendees.length / event.minPlayers) * 100, 100);
+                        return (
+                            <div key={event.id} className="border p-4 rounded-lg">
+                                <div className="flex justify-between items-start">
+                                    <div>
+                                        <h3 className="font-bold">{event.title} - {event.day}, {event.time}</h3>
+                                        <p className="text-sm text-muted-foreground">
+                                            {event.attendees.length} / {event.minPlayers} players available.
+                                        </p>
+                                    </div>
                                 </div>
-                            ) : (
-                                <p className="text-sm text-muted-foreground mt-2">No players available yet.</p>
-                            )}
-                        </div>
-                    ))}
+                                <Progress value={progress} className="mt-2 h-2" />
+
+                                {event.attendees.length > 0 ? (
+                                    <div className="flex flex-wrap gap-2 mt-3">
+                                        {event.attendees.map(player => (
+                                             <div key={player.id} className="flex items-center gap-2 bg-muted px-2 py-1 rounded-md">
+                                                <Avatar className="h-6 w-6">
+                                                    <AvatarImage src={`https://i.pravatar.cc/40?u=${player.id}`} alt={player.name} />
+                                                    <AvatarFallback>{player.name.charAt(0)}</AvatarFallback>
+                                                </Avatar>
+                                                <span className="text-sm font-medium">{player.name}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="text-sm text-muted-foreground mt-2">No players available yet.</p>
+                                )}
+                            </div>
+                        )
+                    })}
                 </CardContent>
             </Card>
         )}

@@ -1,9 +1,11 @@
 'use client';
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import type { Player, Day, TimeSlot } from "@/lib/types";
-import { Share2 } from "lucide-react";
+import { Share2, Send } from "lucide-react";
 import { DAYS } from "@/lib/data";
 
 interface DiscordShareProps {
@@ -14,14 +16,15 @@ interface DiscordShareProps {
 
 export function DiscordShare({ players, availabilityCounts, timeSlots }: DiscordShareProps) {
   const { toast } = useToast();
+  const [webhookUrl, setWebhookUrl] = useState('');
 
-  const handleCopyToClipboard = () => {
+  const generateMessage = () => {
     const totalPlayers = players.length;
     const bestSlots: { day: string, time: string, count: number }[] = [];
 
     DAYS.forEach(day => {
       timeSlots.forEach(time => {
-        const count = availabilityCounts[day][time];
+        const count = availabilityCounts[day as Day]?.[time as TimeSlot] ?? 0;
         if (count > totalPlayers / 2) { 
           bestSlots.push({ day, time, count });
         }
@@ -56,7 +59,11 @@ export function DiscordShare({ players, availabilityCounts, timeSlots }: Discord
     } else {
         message += `*N/A*\n`;
     }
+    return message;
+  };
 
+  const handleCopyToClipboard = () => {
+    const message = generateMessage();
     navigator.clipboard.writeText(message).then(() => {
       toast({
         title: "Copied to Clipboard!",
@@ -71,10 +78,65 @@ export function DiscordShare({ players, availabilityCounts, timeSlots }: Discord
     });
   };
 
+  const handleSendToDiscord = async () => {
+    if (!webhookUrl) {
+      toast({
+        variant: "destructive",
+        title: "Missing Webhook URL",
+        description: "Please enter your Discord webhook URL.",
+      });
+      return;
+    }
+
+    const message = generateMessage();
+
+    try {
+      const response = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ content: message }),
+      });
+
+      if (response.ok) {
+        toast({
+          title: "Sent to Discord!",
+          description: "The schedule summary has been posted to your channel.",
+        });
+      } else {
+        throw new Error(`Server responded with ${response.status}`);
+      }
+    } catch (error) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Failed to Send",
+        description: "Could not send the message to Discord. Check the webhook URL and try again.",
+      });
+    }
+  };
+
+
   return (
-    <Button onClick={handleCopyToClipboard} className="w-full sm:w-auto ml-auto" variant="outline">
-      <Share2 className="mr-2 h-4 w-4" />
-      Copy Discord Message
-    </Button>
+    <div className="w-full space-y-4">
+      <div className="flex flex-col sm:flex-row gap-2">
+        <Input 
+          type="url"
+          placeholder="Enter Discord Webhook URL"
+          value={webhookUrl}
+          onChange={(e) => setWebhookUrl(e.target.value)}
+          className="bg-background"
+        />
+        <Button onClick={handleSendToDiscord} className="w-full sm:w-auto" variant="secondary">
+          <Send className="mr-2 h-4 w-4" />
+          Send to Discord
+        </Button>
+      </div>
+      <Button onClick={handleCopyToClipboard} className="w-full" variant="outline">
+        <Share2 className="mr-2 h-4 w-4" />
+        Copy Discord Message
+      </Button>
+    </div>
   );
 }
