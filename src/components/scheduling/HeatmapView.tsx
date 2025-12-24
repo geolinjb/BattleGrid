@@ -141,12 +141,17 @@ export function HeatmapView({ players, weekDates, events }: HeatmapViewProps) {
                         return (
                           <TableCell key={day} className="p-1">
                             <div 
-                              className={cn(`w-full h-10 flex items-center justify-center rounded-md text-sm font-bold text-white/90 transition-colors cursor-pointer`, 
+                              className={cn(`w-full h-10 flex flex-col items-center justify-center rounded-md text-xs font-bold text-white/90 transition-colors cursor-pointer text-center`, 
                                 event ? 'bg-destructive/80' : getCellColor(count)
                               )}
                               onClick={() => handleCellClick(day as Day, time as TimeSlot)}
                             >
-                              {event ? <EventIcon type={event.type} /> : (count > 0 && count)}
+                              {event ? 
+                                <>
+                                  <EventIcon type={event.type} />
+                                  <span className='truncate px-1'>{event.title}</span>
+                                </>
+                               : (count > 0 && count)}
                             </div>
                           </TableCell>
                         );
@@ -183,9 +188,12 @@ export function HeatmapView({ players, weekDates, events }: HeatmapViewProps) {
                     <Users className="text-primary" />
                     Available Players
                   </DialogTitle>
+                   {selectedSlot.event && (
+                    <h3 className="text-lg font-semibold">{selectedSlot.event.title}</h3>
+                   )}
                   <DialogDescription>
                     {selectedSlot.players.length} of {maxPlayers} player(s) available for {selectedSlot.day} at {selectedSlot.time}.
-                    {selectedSlot.event && ` (${selectedSlot.event.title} - Min. ${selectedSlot.event.minPlayers} players)`}
+                    {selectedSlot.event && ` (Min. ${selectedSlot.event.minPlayers} players needed)`}
                   </DialogDescription>
                 </DialogHeader>
                 <div className="max-h-60 overflow-y-auto pr-4">

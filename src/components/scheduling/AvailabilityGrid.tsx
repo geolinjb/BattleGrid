@@ -66,7 +66,7 @@ export function AvailabilityGrid({ availability, onAvailabilityChange, weekDates
                     return (
                       <TableCell key={day} className="p-1 text-center">
                         <div 
-                          className={cn(`w-full h-10 flex items-center justify-center cursor-pointer rounded-md transition-colors border relative`,
+                          className={cn(`w-full min-h-10 flex items-center justify-center cursor-pointer rounded-md transition-colors border relative p-1`,
                             {
                               'bg-primary/90 border-primary hover:bg-primary': isChecked && !event,
                               'bg-muted/30 border-transparent hover:bg-muted': !isChecked && !event,
@@ -82,8 +82,9 @@ export function AvailabilityGrid({ availability, onAvailabilityChange, weekDates
                         >
                           {isChecked && !event && <div className="w-3 h-3 bg-primary-foreground rounded-full" />}
                           {event && (
-                            <div className="flex flex-col items-center justify-center gap-1">
+                            <div className="flex flex-col items-center justify-center gap-1 text-center">
                                <EventIcon type={event.type} />
+                               <span className="text-xs font-bold leading-tight">{event.title}</span>
                                {isChecked && <CheckCircle2 className="h-4 w-4" />}
                             </div>
                           )}
