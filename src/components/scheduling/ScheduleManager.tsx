@@ -58,7 +58,7 @@ export function ScheduleManager() {
 
   return (
     <Tabs defaultValue="my-availability" className="w-full">
-      <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3">
+      <TabsList className="grid h-auto w-full grid-cols-1 sm:h-10 sm:grid-cols-3">
         <TabsTrigger value="my-availability">My Availability</TabsTrigger>
         <TabsTrigger value="team-heatmap">Team Heatmap</TabsTrigger>
         <TabsTrigger value="ai-tools">AI Tools</TabsTrigger>
