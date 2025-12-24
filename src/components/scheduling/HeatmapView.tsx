@@ -2,22 +2,34 @@
 
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { DAYS, TIME_SLOTS } from "@/lib/data";
-import type { Player } from "@/lib/types";
+import type { Player, Day, TimeSlot } from "@/lib/types";
 import { DiscordShare } from "./DiscordShare";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { Users } from "lucide-react";
 
 interface HeatmapViewProps {
   players: Player[];
 }
 
+interface SelectedSlot {
+  day: Day;
+  time: TimeSlot;
+  players: Player[];
+}
+
 export function HeatmapView({ players }: HeatmapViewProps) {
+  const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
+
   const availabilityCounts = useMemo(() => {
     const counts: { [day: string]: { [time: string]: number } } = {};
     for (const day of DAYS) {
       counts[day] = {};
       for (const time of TIME_SLOTS) {
-        counts[day][time] = players.filter(p => p.availability[day]?.[time]).length;
+        counts[day][time] = players.filter(p => p.availability[day as Day]?.[time as TimeSlot]).length;
       }
     }
     return counts;
@@ -38,11 +50,16 @@ export function HeatmapView({ players }: HeatmapViewProps) {
     return colors[intensity];
   };
 
+  const handleCellClick = (day: Day, time: TimeSlot) => {
+    const availablePlayers = players.filter(p => p.availability[day]?.[time]);
+    setSelectedSlot({ day, time, players: availablePlayers });
+  };
+
   return (
     <Card className="mt-4 shadow-lg">
       <CardHeader>
         <CardTitle className="font-headline">Team Availability Heatmap</CardTitle>
-        <CardDescription>An overview of when the team is most available. Darker cells mean more players are available.</CardDescription>
+        <CardDescription>An overview of when the team is most available. Click on a cell to see who is available.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="overflow-x-auto">
@@ -64,7 +81,8 @@ export function HeatmapView({ players }: HeatmapViewProps) {
                     return (
                       <TableCell key={day} className="p-1">
                         <div 
-                          className={`w-full h-10 flex items-center justify-center rounded-md text-sm font-bold text-white/90 transition-colors ${getCellColor(count)}`}
+                          className={`w-full h-10 flex items-center justify-center rounded-md text-sm font-bold text-white/90 transition-colors cursor-pointer ${getCellColor(count)}`}
+                          onClick={() => handleCellClick(day as Day, time as TimeSlot)}
                         >
                           {count > 0 && count}
                         </div>
@@ -94,6 +112,42 @@ export function HeatmapView({ players }: HeatmapViewProps) {
       <CardFooter>
         <DiscordShare players={players} availabilityCounts={availabilityCounts} />
       </CardFooter>
+
+      {selectedSlot && (
+         <Dialog open={!!selectedSlot} onOpenChange={(isOpen) => !isOpen && setSelectedSlot(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="font-headline flex items-center gap-2">
+                <Users className="text-primary" />
+                Available Players
+              </DialogTitle>
+              <DialogDescription>
+                {selectedSlot.players.length} player(s) available for {selectedSlot.day} at {selectedSlot.time}.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="max-h-60 overflow-y-auto pr-4">
+              {selectedSlot.players.length > 0 ? (
+                <ul className="space-y-3">
+                  {selectedSlot.players.map(player => (
+                    <li key={player.id} className="flex items-center gap-3">
+                       <Avatar>
+                        <AvatarImage src={`https://i.pravatar.cc/40?u=${player.id}`} alt={player.name} />
+                        <AvatarFallback>{player.name.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <span className="font-medium">{player.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted-foreground text-center py-4">No players are available at this time.</p>
+              )}
+            </div>
+            <DialogFooter>
+                <Button variant="outline" onClick={() => setSelectedSlot(null)}>Close</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </Card>
   );
 }
