@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { startOfWeek, endOfWeek, add, sub, format } from 'date-fns';
+import { startOfWeek, endOfWeek, add, sub, format, eachDayOfInterval } from 'date-fns';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AvailabilityGrid } from './AvailabilityGrid';
 import { HeatmapView } from './HeatmapView';
@@ -135,6 +135,7 @@ export function ScheduleManager() {
   const allPlayers = [currentUser, ...players];
   const weekEnd = endOfWeek(weekStartDate, { weekStartsOn: 1 });
   const weekDisplay = `${format(weekStartDate, 'MMM d')} - ${format(weekEnd, 'MMM d, yyyy')}`;
+  const weekDates = eachDayOfInterval({ start: weekStartDate, end: weekEnd });
 
   return (
     <div className="space-y-4">
@@ -169,11 +170,12 @@ export function ScheduleManager() {
             </div>
           <AvailabilityGrid 
             availability={currentUser.availability} 
-            onAvailabilityChange={handleAvailabilityChange} 
+            onAvailabilityChange={handleAvailabilityChange}
+            weekDates={weekDates}
           />
         </TabsContent>
         <TabsContent value="team-heatmap">
-          <HeatmapView players={allPlayers} />
+          <HeatmapView players={allPlayers} weekDates={weekDates}/>
         </TabsContent>
         <TabsContent value="ai-tools">
           <AiTools players={allPlayers} />

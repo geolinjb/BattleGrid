@@ -10,9 +10,11 @@ import type { Player, Day, TimeSlot } from "@/lib/types";
 import { DiscordShare } from "./DiscordShare";
 import { useMemo, useState } from "react";
 import { Users } from "lucide-react";
+import { format } from "date-fns";
 
 interface HeatmapViewProps {
   players: Player[];
+  weekDates: Date[];
 }
 
 interface SelectedSlot {
@@ -21,7 +23,7 @@ interface SelectedSlot {
   players: Player[];
 }
 
-export function HeatmapView({ players }: HeatmapViewProps) {
+export function HeatmapView({ players, weekDates }: HeatmapViewProps) {
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
 
   const availabilityCounts = useMemo(() => {
@@ -67,8 +69,11 @@ export function HeatmapView({ players }: HeatmapViewProps) {
             <TableHeader>
               <TableRow>
                 <TableHead className="min-w-[8rem] sticky left-0 bg-card z-10">Time</TableHead>
-                {DAYS.map((day) => (
-                  <TableHead key={day} className="text-center">{day}</TableHead>
+                {DAYS.map((day, index) => (
+                  <TableHead key={day} className="text-center">
+                    <div>{day}</div>
+                    <div className="text-xs font-normal text-muted-foreground">{format(weekDates[index], 'd MMM')}</div>
+                  </TableHead>
                 ))}
               </TableRow>
             </TableHeader>

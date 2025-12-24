@@ -4,13 +4,15 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DAYS, TIME_SLOTS } from "@/lib/data";
 import type { Availability, Day, TimeSlot } from "@/lib/types";
+import { format } from "date-fns";
 
 interface AvailabilityGridProps {
   availability: Availability;
   onAvailabilityChange: (newAvailability: Availability) => void;
+  weekDates: Date[];
 }
 
-export function AvailabilityGrid({ availability, onAvailabilityChange }: AvailabilityGridProps) {
+export function AvailabilityGrid({ availability, onAvailabilityChange, weekDates }: AvailabilityGridProps) {
   
   const handleToggle = (day: Day, time: TimeSlot) => {
     const newAvailability = JSON.parse(JSON.stringify(availability));
@@ -33,8 +35,11 @@ export function AvailabilityGrid({ availability, onAvailabilityChange }: Availab
             <TableHeader>
               <TableRow>
                 <TableHead className="min-w-[8rem] sticky left-0 bg-card z-10">Time</TableHead>
-                {DAYS.map((day) => (
-                  <TableHead key={day} className="text-center">{day}</TableHead>
+                {DAYS.map((day, index) => (
+                  <TableHead key={day} className="text-center">
+                    <div>{day}</div>
+                    <div className="text-xs font-normal text-muted-foreground">{format(weekDates[index], 'd MMM')}</div>
+                  </TableHead>
                 ))}
               </TableRow>
             </TableHeader>
