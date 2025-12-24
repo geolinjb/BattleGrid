@@ -24,3 +24,7 @@ export interface Player {
   name: string;
   availability: Availability;
 }
+
+export interface WeeklyAvailability {
+  [playerId: string]: Availability;
+}
