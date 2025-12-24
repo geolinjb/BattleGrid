@@ -69,107 +69,149 @@ export function HeatmapView({ players, weekDates, events }: HeatmapViewProps) {
     const event = getEventForSlot(day, time);
     setSelectedSlot({ day, time, players: availablePlayers, event });
   };
+  
+  const scheduledEventsWithAttendees = useMemo(() => {
+    return events.map(event => {
+      const attendees = players.filter(p => p.availability[event.day]?.[event.time]);
+      return { ...event, attendees };
+    }).sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day) || TIME_SLOTS.indexOf(a.time) - TIME_SLOTS.indexOf(b.time));
+  }, [events, players]);
 
   return (
-    <Card className="mt-4 shadow-lg">
-      <CardHeader>
-        <CardTitle className="font-headline">Team Availability Heatmap</CardTitle>
-        <CardDescription>An overview of when the team is most available. Click on a cell to see who is available.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
-          <Table className="min-w-[600px]">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="min-w-[8rem] sticky left-0 bg-card z-10">Time</TableHead>
-                {DAYS.map((day, index) => (
-                  <TableHead key={day} className="text-center">
-                    <div>{day}</div>
-                    <div className="text-xs font-normal text-muted-foreground">{format(weekDates[index], 'd MMM')}</div>
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {TIME_SLOTS.map((time) => (
-                <TableRow key={time}>
-                  <TableCell className="font-medium sticky left-0 bg-card z-10">{time}</TableCell>
-                  {DAYS.map((day) => {
-                    const count = availabilityCounts[day]?.[time] ?? 0;
-                    const event = getEventForSlot(day as Day, time as TimeSlot);
-                    return (
-                      <TableCell key={day} className="p-1">
-                        <div 
-                          className={cn(`w-full h-10 flex items-center justify-center rounded-md text-sm font-bold text-white/90 transition-colors cursor-pointer`, 
-                            event ? 'bg-destructive/80' : getCellColor(count)
-                          )}
-                          onClick={() => handleCellClick(day as Day, time as TimeSlot)}
-                        >
-                          {event ? <EventIcon type={event.type} /> : (count > 0 && count)}
+      <>
+        {scheduledEventsWithAttendees.length > 0 && (
+            <Card className="mt-4 shadow-lg">
+                <CardHeader>
+                    <CardTitle className="font-headline">Scheduled Events</CardTitle>
+                    <CardDescription>Players who have marked themselves as available for upcoming events.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    {scheduledEventsWithAttendees.map(event => (
+                        <div key={event.id} className="border p-4 rounded-lg">
+                            <h3 className="font-bold">{event.title} - {event.day}, {event.time}</h3>
+                            <p className="text-sm text-muted-foreground">
+                                {event.attendees.length} / {event.minPlayers} players available.
+                            </p>
+                            {event.attendees.length > 0 ? (
+                                <div className="flex flex-wrap gap-2 mt-2">
+                                    {event.attendees.map(player => (
+                                         <div key={player.id} className="flex items-center gap-2 bg-muted p-2 rounded-md">
+                                            <Avatar className="h-6 w-6">
+                                                <AvatarImage src={`https://i.pravatar.cc/40?u=${player.id}`} alt={player.name} />
+                                                <AvatarFallback>{player.name.charAt(0)}</AvatarFallback>
+                                            </Avatar>
+                                            <span className="text-sm font-medium">{player.name}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="text-sm text-muted-foreground mt-2">No players available yet.</p>
+                            )}
                         </div>
-                      </TableCell>
-                    );
-                  })}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-        <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-sm text-muted-foreground">Total Players: {maxPlayers}</p>
-          <div className="flex items-center gap-2">
-            <span className="text-sm">Less Available</span>
-            <div className="flex">
-              <div className="h-5 w-5 rounded-sm bg-cyan-950"></div>
-              <div className="h-5 w-5 rounded-sm bg-cyan-800"></div>
-              <div className="h-5 w-5 rounded-sm bg-cyan-700"></div>
-              <div className="h-5 w-5 rounded-sm bg-cyan-600"></div>
-              <div className="h-5 w-5 rounded-sm bg-cyan-500"></div>
-            </div>
-            <span className="text-sm">Most Available</span>
-          </div>
-        </div>
-      </CardContent>
-      <CardFooter>
-        <DiscordShare players={players} availabilityCounts={availabilityCounts} />
-      </CardFooter>
-
-      {selectedSlot && (
-         <Dialog open={!!selectedSlot} onOpenChange={(isOpen) => !isOpen && setSelectedSlot(null)}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle className="font-headline flex items-center gap-2">
-                <Users className="text-primary" />
-                Available Players
-              </DialogTitle>
-              <DialogDescription>
-                {selectedSlot.players.length} of {maxPlayers} player(s) available for {selectedSlot.day} at {selectedSlot.time}.
-                 {selectedSlot.event && ` (${selectedSlot.event.title} - Min. ${selectedSlot.event.minPlayers} players)`}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="max-h-60 overflow-y-auto pr-4">
-              {selectedSlot.players.length > 0 ? (
-                <ul className="space-y-3">
-                  {selectedSlot.players.map(player => (
-                    <li key={player.id} className="flex items-center gap-3">
-                       <Avatar>
-                        <AvatarImage src={`https://i.pravatar.cc/40?u=${player.id}`} alt={player.name} />
-                        <AvatarFallback>{player.name.charAt(0)}</AvatarFallback>
-                      </Avatar>
-                      <span className="font-medium">{player.name}</span>
-                    </li>
+                    ))}
+                </CardContent>
+            </Card>
+        )}
+        <Card className="mt-4 shadow-lg">
+          <CardHeader>
+            <CardTitle className="font-headline">Team Availability Heatmap</CardTitle>
+            <CardDescription>An overview of when the team is most available. Click on a cell to see who is available.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <Table className="min-w-[600px]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="min-w-[8rem] sticky left-0 bg-card z-10">Time</TableHead>
+                    {DAYS.map((day, index) => (
+                      <TableHead key={day} className="text-center">
+                        <div>{day}</div>
+                        <div className="text-xs font-normal text-muted-foreground">{format(weekDates[index], 'd MMM')}</div>
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {TIME_SLOTS.map((time) => (
+                    <TableRow key={time}>
+                      <TableCell className="font-medium sticky left-0 bg-card z-10">{time}</TableCell>
+                      {DAYS.map((day) => {
+                        const count = availabilityCounts[day]?.[time] ?? 0;
+                        const event = getEventForSlot(day as Day, time as TimeSlot);
+                        return (
+                          <TableCell key={day} className="p-1">
+                            <div 
+                              className={cn(`w-full h-10 flex items-center justify-center rounded-md text-sm font-bold text-white/90 transition-colors cursor-pointer`, 
+                                event ? 'bg-destructive/80' : getCellColor(count)
+                              )}
+                              onClick={() => handleCellClick(day as Day, time as TimeSlot)}
+                            >
+                              {event ? <EventIcon type={event.type} /> : (count > 0 && count)}
+                            </div>
+                          </TableCell>
+                        );
+                      })}
+                    </TableRow>
                   ))}
-                </ul>
-              ) : (
-                <p className="text-muted-foreground text-center py-4">No players are available at this time.</p>
-              )}
+                </TableBody>
+              </Table>
             </div>
-            <DialogFooter>
-                <Button variant="outline" onClick={() => setSelectedSlot(null)}>Close</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
-    </Card>
+            <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <p className="text-sm text-muted-foreground">Total Players: {maxPlayers}</p>
+              <div className="flex items-center gap-2">
+                <span className="text-sm">Less Available</span>
+                <div className="flex">
+                  <div className="h-5 w-5 rounded-sm bg-cyan-950"></div>
+                  <div className="h-5 w-5 rounded-sm bg-cyan-800"></div>
+                  <div className="h-5 w-5 rounded-sm bg-cyan-700"></div>
+                  <div className="h-5 w-5 rounded-sm bg-cyan-600"></div>
+                  <div className="h-5 w-5 rounded-sm bg-cyan-500"></div>
+                </div>
+                <span className="text-sm">Most Available</span>
+              </div>
+            </div>
+          </CardContent>
+          <CardFooter>
+            <DiscordShare players={players} availabilityCounts={availabilityCounts} />
+          </CardFooter>
+
+          {selectedSlot && (
+            <Dialog open={!!selectedSlot} onOpenChange={(isOpen) => !isOpen && setSelectedSlot(null)}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle className="font-headline flex items-center gap-2">
+                    <Users className="text-primary" />
+                    Available Players
+                  </DialogTitle>
+                  <DialogDescription>
+                    {selectedSlot.players.length} of {maxPlayers} player(s) available for {selectedSlot.day} at {selectedSlot.time}.
+                    {selectedSlot.event && ` (${selectedSlot.event.title} - Min. ${selectedSlot.event.minPlayers} players)`}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="max-h-60 overflow-y-auto pr-4">
+                  {selectedSlot.players.length > 0 ? (
+                    <ul className="space-y-3">
+                      {selectedSlot.players.map(player => (
+                        <li key={player.id} className="flex items-center gap-3">
+                          <Avatar>
+                            <AvatarImage src={`https://i.pravatar.cc/40?u=${player.id}`} alt={player.name} />
+                            <AvatarFallback>{player.name.charAt(0)}</AvatarFallback>
+                          </Avatar>
+                          <span className="font-medium">{player.name}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-muted-foreground text-center py-4">No players are available at this time.</p>
+                  )}
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => setSelectedSlot(null)}>Close</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          )}
+        </Card>
+      </>
   );
 }

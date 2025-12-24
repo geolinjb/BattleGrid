@@ -6,7 +6,7 @@ import { DAYS, TIME_SLOTS } from "@/lib/data";
 import type { Availability, Day, TimeSlot, ScheduledEvent, EventType } from "@/lib/types";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
-import { Sword, Shield } from "lucide-react";
+import { Sword, Shield, CheckCircle2 } from "lucide-react";
 
 interface AvailabilityGridProps {
   availability: Availability;
@@ -16,8 +16,8 @@ interface AvailabilityGridProps {
 }
 
 const EventIcon = ({type}: {type: EventType}) => {
-  if (type === 'Tournament') return <Sword className="h-4 w-4 text-destructive-foreground" />;
-  return <Shield className="h-4 w-4 text-destructive-foreground" />;
+  if (type === 'Tournament') return <Sword className="h-4 w-4" />;
+  return <Shield className="h-4 w-4" />;
 }
 
 export function AvailabilityGrid({ availability, onAvailabilityChange, weekDates, events }: AvailabilityGridProps) {
@@ -70,7 +70,8 @@ export function AvailabilityGrid({ availability, onAvailabilityChange, weekDates
                             {
                               'bg-primary/90 border-primary hover:bg-primary': isChecked && !event,
                               'bg-muted/30 border-transparent hover:bg-muted': !isChecked && !event,
-                              'bg-destructive/80 border-destructive hover:bg-destructive': event,
+                              'bg-destructive/80 border-destructive text-destructive-foreground': event && !isChecked,
+                              'bg-green-600 border-green-500 text-white': event && isChecked,
                             }
                           )}
                           onClick={() => handleToggle(day, time)}
@@ -81,9 +82,9 @@ export function AvailabilityGrid({ availability, onAvailabilityChange, weekDates
                         >
                           {isChecked && !event && <div className="w-3 h-3 bg-primary-foreground rounded-full" />}
                           {event && (
-                            <div className="flex flex-col items-center justify-center text-destructive-foreground">
+                            <div className="flex flex-col items-center justify-center gap-1">
                                <EventIcon type={event.type} />
-                               {isChecked && <div className="absolute top-1 right-1 w-2 h-2 bg-green-400 rounded-full border-2 border-destructive" />}
+                               {isChecked && <CheckCircle2 className="h-4 w-4" />}
                             </div>
                           )}
                         </div>
