@@ -28,3 +28,14 @@ export interface Player {
 export interface WeeklyAvailability {
   [playerId: string]: Availability;
 }
+
+export type EventType = 'Training' | 'Tournament';
+
+export interface ScheduledEvent {
+  id: string;
+  day: Day;
+  time: TimeSlot;
+  type: EventType;
+  title: string;
+  minPlayers: number;
+}

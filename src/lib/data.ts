@@ -1,4 +1,4 @@
-import type { Player, Day, TimeSlot } from './types';
+import type { Player, Day, TimeSlot, ScheduledEvent } from './types';
 
 export const DAYS: Day[] = [
   'Monday',
@@ -37,3 +37,22 @@ export const CURRENT_USER_INFO: Omit<Player, 'availability'> = {
   id: 'currentUser',
   name: 'You',
 };
+
+export const DEFAULT_EVENTS: ScheduledEvent[] = [
+  {
+    id: 'default-tourney',
+    day: 'Saturday',
+    time: '4:30pm',
+    type: 'Tournament',
+    title: 'Weekly Tournament',
+    minPlayers: 7,
+  },
+  {
+    id: 'default-training',
+    day: 'Sunday',
+    time: '4:30pm',
+    type: 'Training',
+    title: 'Weekly Training',
+    minPlayers: 7,
+  },
+];

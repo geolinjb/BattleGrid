@@ -1,32 +1,33 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { startOfWeek, endOfWeek, add, sub, format, eachDayOfInterval } from 'date-fns';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AvailabilityGrid } from './AvailabilityGrid';
 import { HeatmapView } from './HeatmapView';
 import { AiTools } from './AiTools';
-import type { Player, Availability, Day, TimeSlot, WeeklyAvailability } from '@/lib/types';
-import { MOCK_PLAYERS, CURRENT_USER_INFO, DAYS, TIME_SLOTS } from '@/lib/data';
+import type { Player, Availability, WeeklyAvailability, ScheduledEvent } from '@/lib/types';
+import { MOCK_PLAYERS, CURRENT_USER_INFO, DAYS, TIME_SLOTS, DEFAULT_EVENTS } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, Copy } from 'lucide-react';
+import { AdminTools } from './AdminTools';
 
 const generateRandomAvailability = (): Availability => {
   const availability: Availability = {};
   for (const day of DAYS) {
-    availability[day as Day] = {};
+    availability[day] = {};
     for (const time of TIME_SLOTS) {
       if (Math.random() > 0.5) {
-        availability[day as Day]![time as TimeSlot] = true;
+        availability[day]![time] = true;
       }
     }
   }
   return availability;
 };
 
-// This function now simulates storing and retrieving availability by week.
+// These functions now simulate storing and retrieving data by week.
 // In a real app, this would interact with a database.
 const getAvailabilityForWeek = (
   weekStartDate: Date,
@@ -43,27 +44,37 @@ const getAvailabilityForWeek = (
   return playerStore.current.get(weekKey)!;
 };
 
+const getEventsForWeek = (
+  weekStartDate: Date,
+  eventStore: React.MutableRefObject<Map<string, ScheduledEvent[]>>
+) => {
+    const weekKey = format(weekStartDate, 'yyyy-MM-dd');
+    if (!eventStore.current.has(weekKey)) {
+        eventStore.current.set(weekKey, [...DEFAULT_EVENTS.map(e => ({...e, id: `${e.id}-${weekKey}`}))]);
+    }
+    return eventStore.current.get(weekKey)!;
+}
+
 
 export function ScheduleManager() {
   const [isClient, setIsClient] = useState(false);
-  const [weekStartDate, setWeekStartDate] = useState(new Date());
+  const [weekStartDate, setWeekStartDate] = useState(startOfWeek(new Date(), { weekStartsOn: 1 }));
 
   // In a real app, this would be a database. We use a ref to persist data across re-renders.
   const availabilityStore = React.useRef(new Map<string, WeeklyAvailability>());
+  const eventStore = React.useRef(new Map<string, ScheduledEvent[]>());
 
   const [players, setPlayers] = useState<Player[]>([]);
   const [currentUser, setCurrentUser] = useState<Player | null>(null);
+  const [events, setEvents] = useState<ScheduledEvent[]>([]);
 
   useEffect(() => {
-    // Set start of week on initial client render
-    setWeekStartDate(startOfWeek(new Date(), { weekStartsOn: 1 }));
     setIsClient(true);
   }, []);
 
-  useEffect(() => {
-    if (!isClient) return;
-
-    const weeklyData = getAvailabilityForWeek(weekStartDate, availabilityStore);
+  const loadWeekData = useCallback((date: Date) => {
+    const weeklyData = getAvailabilityForWeek(date, availabilityStore);
+    const weeklyEvents = getEventsForWeek(date, eventStore);
     
     const initialPlayers = MOCK_PLAYERS.map(p => ({
       ...p,
@@ -77,22 +88,25 @@ export function ScheduleManager() {
 
     setPlayers(initialPlayers);
     setCurrentUser(currentUserData);
+    setEvents(weeklyEvents);
+  }, []);
 
-  }, [weekStartDate, isClient]);
+  useEffect(() => {
+    if (!isClient) return;
+    loadWeekData(weekStartDate);
+  }, [weekStartDate, isClient, loadWeekData]);
 
   const handleAvailabilityChange = (newAvailability: Availability) => {
     if (currentUser) {
       const updatedUser = { ...currentUser, availability: newAvailability };
       setCurrentUser(updatedUser);
 
-      // Update the store
       const weekKey = format(weekStartDate, 'yyyy-MM-dd');
       const weeklyData = availabilityStore.current.get(weekKey) || {};
       weeklyData[currentUser.id] = newAvailability;
       availabilityStore.current.set(weekKey, weeklyData);
 
-      // Update players state to reflect the change in the heatmap
-      setPlayers(players.map(p => p.id === currentUser.id ? updatedUser : p));
+      setPlayers(prevPlayers => prevPlayers.map(p => p.id === currentUser.id ? updatedUser : p));
     }
   };
 
@@ -100,13 +114,12 @@ export function ScheduleManager() {
     if (!currentUser) return;
     const previousWeekStartDate = sub(weekStartDate, { weeks: 1 });
     const prevWeekKey = format(previousWeekStartDate, 'yyyy-MM-dd');
+    
+    const weeklyData = getAvailabilityForWeek(previousWeekStartDate, availabilityStore);
+    const previousAvailability = weeklyData[currentUser.id];
 
-    if (availabilityStore.current.has(prevWeekKey)) {
-        const previousWeekData = availabilityStore.current.get(prevWeekKey)!;
-        const previousAvailability = previousWeekData[currentUser.id];
-        if (previousAvailability) {
-            handleAvailabilityChange(previousAvailability);
-        }
+    if (previousAvailability) {
+        handleAvailabilityChange(previousAvailability);
     }
   };
   
@@ -116,6 +129,24 @@ export function ScheduleManager() {
 
   const goToNextWeek = () => {
     setWeekStartDate(add(weekStartDate, { weeks: 1 }));
+  };
+
+  const resetAllVotes = () => {
+    const weekKey = format(weekStartDate, 'yyyy-MM-dd');
+    const weeklyData: WeeklyAvailability = {};
+     [...MOCK_PLAYERS, CURRENT_USER_INFO].forEach(p => {
+      weeklyData[p.id] = {};
+    });
+    availabilityStore.current.set(weekKey, weeklyData);
+    loadWeekData(weekStartDate);
+  };
+
+  const addEvent = (event: Omit<ScheduledEvent, 'id'>) => {
+    const weekKey = format(weekStartDate, 'yyyy-MM-dd');
+    const newEvent = { ...event, id: `${weekKey}-${Date.now()}`};
+    const updatedEvents = [...events, newEvent];
+    eventStore.current.set(weekKey, updatedEvents);
+    setEvents(updatedEvents);
   };
 
 
@@ -156,10 +187,11 @@ export function ScheduleManager() {
       </div>
 
       <Tabs defaultValue="my-availability" className="w-full">
-        <TabsList className="grid h-auto w-full grid-cols-1 sm:h-10 sm:grid-cols-3">
+        <TabsList className="grid h-auto w-full grid-cols-1 sm:h-10 sm:grid-cols-4">
           <TabsTrigger value="my-availability">My Availability</TabsTrigger>
           <TabsTrigger value="team-heatmap">Team Heatmap</TabsTrigger>
           <TabsTrigger value="ai-tools">AI Tools</TabsTrigger>
+          <TabsTrigger value="admin">Admin</TabsTrigger>
         </TabsList>
         <TabsContent value="my-availability">
             <div className="my-4">
@@ -172,13 +204,17 @@ export function ScheduleManager() {
             availability={currentUser.availability} 
             onAvailabilityChange={handleAvailabilityChange}
             weekDates={weekDates}
+            events={events}
           />
         </TabsContent>
         <TabsContent value="team-heatmap">
-          <HeatmapView players={allPlayers} weekDates={weekDates}/>
+          <HeatmapView players={allPlayers} weekDates={weekDates} events={events} />
         </TabsContent>
         <TabsContent value="ai-tools">
           <AiTools players={allPlayers} />
+        </TabsContent>
+         <TabsContent value="admin">
+          <AdminTools onResetAllVotes={resetAllVotes} onAddEvent={addEvent} />
         </TabsContent>
       </Tabs>
     </div>

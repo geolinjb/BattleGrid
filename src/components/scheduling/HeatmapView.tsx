@@ -2,28 +2,36 @@
 
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DAYS, TIME_SLOTS } from "@/lib/data";
-import type { Player, Day, TimeSlot } from "@/lib/types";
+import type { Player, Day, TimeSlot, ScheduledEvent, EventType } from "@/lib/types";
 import { DiscordShare } from "./DiscordShare";
 import { useMemo, useState } from "react";
-import { Users } from "lucide-react";
+import { Users, Shield, Sword } from "lucide-react";
 import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 
 interface HeatmapViewProps {
   players: Player[];
   weekDates: Date[];
+  events: ScheduledEvent[];
 }
 
 interface SelectedSlot {
   day: Day;
   time: TimeSlot;
   players: Player[];
+  event?: ScheduledEvent;
 }
 
-export function HeatmapView({ players, weekDates }: HeatmapViewProps) {
+const EventIcon = ({type}: {type: EventType}) => {
+  if (type === 'Tournament') return <Sword className="h-4 w-4 text-white/90" />;
+  return <Shield className="h-4 w-4 text-white/90" />;
+}
+
+export function HeatmapView({ players, weekDates, events }: HeatmapViewProps) {
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
 
   const availabilityCounts = useMemo(() => {
@@ -31,11 +39,15 @@ export function HeatmapView({ players, weekDates }: HeatmapViewProps) {
     for (const day of DAYS) {
       counts[day] = {};
       for (const time of TIME_SLOTS) {
-        counts[day][time] = players.filter(p => p.availability[day as Day]?.[time as TimeSlot]).length;
+        counts[day as Day][time as TimeSlot] = players.filter(p => p.availability[day as Day]?.[time as TimeSlot]).length;
       }
     }
     return counts;
   }, [players]);
+
+  const getEventForSlot = (day: Day, time: TimeSlot) => {
+    return events.find(event => event.day === day && event.time === time);
+  };
 
   const maxPlayers = players.length;
 
@@ -54,7 +66,8 @@ export function HeatmapView({ players, weekDates }: HeatmapViewProps) {
 
   const handleCellClick = (day: Day, time: TimeSlot) => {
     const availablePlayers = players.filter(p => p.availability[day]?.[time]);
-    setSelectedSlot({ day, time, players: availablePlayers });
+    const event = getEventForSlot(day, time);
+    setSelectedSlot({ day, time, players: availablePlayers, event });
   };
 
   return (
@@ -83,13 +96,16 @@ export function HeatmapView({ players, weekDates }: HeatmapViewProps) {
                   <TableCell className="font-medium sticky left-0 bg-card z-10">{time}</TableCell>
                   {DAYS.map((day) => {
                     const count = availabilityCounts[day]?.[time] ?? 0;
+                    const event = getEventForSlot(day as Day, time as TimeSlot);
                     return (
                       <TableCell key={day} className="p-1">
                         <div 
-                          className={`w-full h-10 flex items-center justify-center rounded-md text-sm font-bold text-white/90 transition-colors cursor-pointer ${getCellColor(count)}`}
+                          className={cn(`w-full h-10 flex items-center justify-center rounded-md text-sm font-bold text-white/90 transition-colors cursor-pointer`, 
+                            event ? 'bg-destructive/80' : getCellColor(count)
+                          )}
                           onClick={() => handleCellClick(day as Day, time as TimeSlot)}
                         >
-                          {count > 0 && count}
+                          {event ? <EventIcon type={event.type} /> : (count > 0 && count)}
                         </div>
                       </TableCell>
                     );
@@ -127,7 +143,8 @@ export function HeatmapView({ players, weekDates }: HeatmapViewProps) {
                 Available Players
               </DialogTitle>
               <DialogDescription>
-                {selectedSlot.players.length} player(s) available for {selectedSlot.day} at {selectedSlot.time}.
+                {selectedSlot.players.length} of {maxPlayers} player(s) available for {selectedSlot.day} at {selectedSlot.time}.
+                 {selectedSlot.event && ` (${selectedSlot.event.title} - Min. ${selectedSlot.event.minPlayers} players)`}
               </DialogDescription>
             </DialogHeader>
             <div className="max-h-60 overflow-y-auto pr-4">
