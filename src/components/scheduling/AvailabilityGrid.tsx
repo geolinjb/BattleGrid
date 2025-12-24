@@ -34,12 +34,41 @@ export function AvailabilityGrid({ availability, onAvailabilityChange, weekDates
   const getEventForSlot = (day: Day, time: TimeSlot) => {
     return events.find(event => event.day === day && event.time === time);
   };
+  
+  const handleDaySelectToggle = (day: Day) => {
+    const newAvailability = JSON.parse(JSON.stringify(availability));
+    const allSelected = TIME_SLOTS.every(time => newAvailability[day]?.[time]);
+    
+    if (!newAvailability[day]) {
+      newAvailability[day] = {};
+    }
+
+    TIME_SLOTS.forEach(time => {
+      newAvailability[day][time] = !allSelected;
+    });
+
+    onAvailabilityChange(newAvailability);
+  };
+
+  const handleTimeSelectToggle = (time: TimeSlot) => {
+    const newAvailability = JSON.parse(JSON.stringify(availability));
+    const allSelected = DAYS.every(day => newAvailability[day]?.[time]);
+
+    DAYS.forEach(day => {
+      if (!newAvailability[day]) {
+        newAvailability[day] = {};
+      }
+      newAvailability[day][time] = !allSelected;
+    });
+    
+    onAvailabilityChange(newAvailability);
+  };
 
   return (
     <Card className="mt-4 shadow-lg">
       <CardHeader>
         <CardTitle className="font-headline">Set Your Weekly Availability</CardTitle>
-        <CardDescription>Click on a time slot to mark yourself as available. Scheduled events are highlighted.</CardDescription>
+        <CardDescription>Click on a time slot to mark yourself as available. You can also click on day or time headers to select entire columns or rows at once.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="overflow-x-auto">
@@ -48,7 +77,12 @@ export function AvailabilityGrid({ availability, onAvailabilityChange, weekDates
               <TableRow>
                 <TableHead className="min-w-[8rem] sticky left-0 bg-card z-10">Time</TableHead>
                 {DAYS.map((day, index) => (
-                  <TableHead key={day} className="text-center">
+                  <TableHead 
+                    key={day} 
+                    className="text-center cursor-pointer hover:bg-muted transition-colors"
+                    onClick={() => handleDaySelectToggle(day)}
+                    title={`Click to select/deselect all slots for ${day}`}
+                  >
                     <div>{day}</div>
                     <div className="text-xs font-normal text-muted-foreground">{format(weekDates[index], 'd MMM')}</div>
                   </TableHead>
@@ -58,7 +92,13 @@ export function AvailabilityGrid({ availability, onAvailabilityChange, weekDates
             <TableBody>
               {TIME_SLOTS.map((time) => (
                 <TableRow key={time}>
-                  <TableCell className="font-medium sticky left-0 bg-card z-10">{time}</TableCell>
+                  <TableCell 
+                    className="font-medium sticky left-0 bg-card z-10 cursor-pointer hover:bg-muted transition-colors"
+                    onClick={() => handleTimeSelectToggle(time)}
+                    title={`Click to select/deselect ${time} for all days`}
+                  >
+                      {time}
+                  </TableCell>
                   {DAYS.map((day) => {
                     const isChecked = availability[day]?.[time] ?? false;
                     const event = getEventForSlot(day, time);
