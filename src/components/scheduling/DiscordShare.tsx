@@ -4,14 +4,15 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import type { Player, Day, TimeSlot } from "@/lib/types";
 import { Share2 } from "lucide-react";
-import { DAYS, TIME_SLOTS } from "@/lib/data";
+import { DAYS } from "@/lib/data";
 
 interface DiscordShareProps {
   players: Player[];
   availabilityCounts: { [day: string]: { [time:string]: number } };
+  timeSlots: TimeSlot[];
 }
 
-export function DiscordShare({ players, availabilityCounts }: DiscordShareProps) {
+export function DiscordShare({ players, availabilityCounts, timeSlots }: DiscordShareProps) {
   const { toast } = useToast();
 
   const handleCopyToClipboard = () => {
@@ -19,7 +20,7 @@ export function DiscordShare({ players, availabilityCounts }: DiscordShareProps)
     const bestSlots: { day: string, time: string, count: number }[] = [];
 
     DAYS.forEach(day => {
-      TIME_SLOTS.forEach(time => {
+      timeSlots.forEach(time => {
         const count = availabilityCounts[day][time];
         if (count > totalPlayers / 2) { 
           bestSlots.push({ day, time, count });
@@ -30,7 +31,7 @@ export function DiscordShare({ players, availabilityCounts }: DiscordShareProps)
     bestSlots.sort((a, b) => {
       if (b.count !== a.count) return b.count - a.count;
       if (a.day !== b.day) return DAYS.indexOf(a.day as Day) - DAYS.indexOf(b.day as Day);
-      return TIME_SLOTS.indexOf(a.time as TimeSlot) - TIME_SLOTS.indexOf(b.time as TimeSlot);
+      return timeSlots.indexOf(a.time as TimeSlot) - timeSlots.indexOf(b.time as TimeSlot);
     });
 
     let message = "## ⚔️ **BattleGrid Schedule** ⚔️ ##\n\n";

@@ -8,9 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { DAYS, TIME_SLOTS } from "@/lib/data";
-import type { Day, TimeSlot, EventType, ScheduledEvent } from "@/lib/types";
+import type { Day, EventType, ScheduledEvent, TimeSlot } from "@/lib/types";
 import { Trash2, PlusCircle } from 'lucide-react';
+import { DAYS } from '@/lib/data';
 
 interface AdminToolsProps {
   onResetAllVotes: () => void;
@@ -41,6 +41,7 @@ export function AdminTools({ onResetAllVotes, onAddEvent }: AdminToolsProps) {
     });
     // Reset form
     setTitle('');
+    setTime('6:00pm');
     setMinPlayers(1);
   };
   
@@ -80,14 +81,7 @@ export function AdminTools({ onResetAllVotes, onAddEvent }: AdminToolsProps) {
             </div>
             <div className="space-y-2">
               <Label htmlFor="event-time">Time</Label>
-               <Select value={time} onValueChange={(v) => setTime(v as TimeSlot)}>
-                <SelectTrigger id="event-time">
-                  <SelectValue placeholder="Select time" />
-                </SelectTrigger>
-                <SelectContent>
-                  {TIME_SLOTS.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <Input id="event-time" placeholder="e.g., 10:00pm" value={time} onChange={(e) => setTime(e.target.value)} />
             </div>
           </div>
            <div className="grid grid-cols-2 gap-4">

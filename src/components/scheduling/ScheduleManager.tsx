@@ -1,24 +1,24 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { startOfWeek, endOfWeek, add, sub, format, eachDayOfInterval } from 'date-fns';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AvailabilityGrid } from './AvailabilityGrid';
 import { HeatmapView } from './HeatmapView';
 import { AiTools } from './AiTools';
-import type { Player, Availability, WeeklyAvailability, ScheduledEvent } from '@/lib/types';
-import { MOCK_PLAYERS, CURRENT_USER_INFO, DAYS, TIME_SLOTS, DEFAULT_EVENTS } from '@/lib/data';
+import type { Player, Availability, WeeklyAvailability, ScheduledEvent, TimeSlot } from '@/lib/types';
+import { MOCK_PLAYERS, CURRENT_USER_INFO, DAYS, DEFAULT_TIME_SLOTS, DEFAULT_EVENTS } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, Copy } from 'lucide-react';
 import { AdminTools } from './AdminTools';
 
-const generateRandomAvailability = (): Availability => {
+const generateRandomAvailability = (timeSlots: TimeSlot[]): Availability => {
   const availability: Availability = {};
   for (const day of DAYS) {
     availability[day] = {};
-    for (const time of TIME_SLOTS) {
+    for (const time of timeSlots) {
       if (Math.random() > 0.5) {
         availability[day]![time] = true;
       }
@@ -31,13 +31,14 @@ const generateRandomAvailability = (): Availability => {
 // In a real app, this would interact with a database.
 const getAvailabilityForWeek = (
   weekStartDate: Date,
-  playerStore: React.MutableRefObject<Map<string, WeeklyAvailability>>
+  playerStore: React.MutableRefObject<Map<string, WeeklyAvailability>>,
+  timeSlots: TimeSlot[]
 ) => {
   const weekKey = format(weekStartDate, 'yyyy-MM-dd');
   if (!playerStore.current.has(weekKey)) {
     const weeklyData: WeeklyAvailability = {};
     [...MOCK_PLAYERS, CURRENT_USER_INFO].forEach(p => {
-      weeklyData[p.id] = generateRandomAvailability();
+      weeklyData[p.id] = generateRandomAvailability(timeSlots);
     });
     playerStore.current.set(weekKey, weeklyData);
   }
@@ -68,13 +69,44 @@ export function ScheduleManager() {
   const [currentUser, setCurrentUser] = useState<Player | null>(null);
   const [events, setEvents] = useState<ScheduledEvent[]>([]);
 
+  const timeSlots = useMemo(() => {
+    const allTimes = new Set<TimeSlot>(DEFAULT_TIME_SLOTS);
+    events.forEach(event => allTimes.add(event.time));
+    
+    // Simple sort for time strings like "6:00pm", "10:00am", etc.
+    return Array.from(allTimes).sort((a, b) => {
+      const aIsAm = a.includes('am');
+      const bIsAm = b.includes('am');
+      const aHour = parseInt(a.split(':')[0]);
+      const bHour = parseInt(b.split(':')[0]);
+
+      let a24 = aHour;
+      if (!aIsAm && aHour !== 12) a24 += 12;
+      if (aIsAm && aHour === 12) a24 = 0;
+
+      let b24 = bHour;
+      if (!bIsAm && bHour !== 12) b24 += 12;
+      if (bIsAm && bHour === 12) b24 = 0;
+
+      if (a24 !== b24) return a24 - b24;
+
+      const aMinute = parseInt(a.split(':')[1] || '0');
+      const bMinute = parseInt(b.split(':')[1] || '0');
+      return aMinute - bMinute;
+    });
+  }, [events]);
+
   useEffect(() => {
     setIsClient(true);
   }, []);
 
   const loadWeekData = useCallback((date: Date) => {
-    const weeklyData = getAvailabilityForWeek(date, availabilityStore);
     const weeklyEvents = getEventsForWeek(date, eventStore);
+    
+    // We get the timeslots based on the events for that week
+    const currentWeekTimeSlots = [...new Set([...DEFAULT_TIME_SLOTS, ...weeklyEvents.map(e => e.time)])];
+
+    const weeklyData = getAvailabilityForWeek(date, availabilityStore, currentWeekTimeSlots);
     
     const initialPlayers = MOCK_PLAYERS.map(p => ({
       ...p,
@@ -113,9 +145,11 @@ export function ScheduleManager() {
   const handleCopyPreviousWeek = () => {
     if (!currentUser) return;
     const previousWeekStartDate = sub(weekStartDate, { weeks: 1 });
-    const prevWeekKey = format(previousWeekStartDate, 'yyyy-MM-dd');
     
-    const weeklyData = getAvailabilityForWeek(previousWeekStartDate, availabilityStore);
+    const prevWeekEvents = getEventsForWeek(previousWeekStartDate, eventStore);
+    const prevWeekTimeSlots = [...new Set([...DEFAULT_TIME_SLOTS, ...prevWeekEvents.map(e => e.time)])];
+    
+    const weeklyData = getAvailabilityForWeek(previousWeekStartDate, availabilityStore, prevWeekTimeSlots);
     const previousAvailability = weeklyData[currentUser.id];
 
     if (previousAvailability) {
@@ -205,10 +239,11 @@ export function ScheduleManager() {
             onAvailabilityChange={handleAvailabilityChange}
             weekDates={weekDates}
             events={events}
+            timeSlots={timeSlots}
           />
         </TabsContent>
         <TabsContent value="team-heatmap">
-          <HeatmapView players={allPlayers} weekDates={weekDates} events={events} />
+          <HeatmapView players={allPlayers} weekDates={weekDates} events={events} timeSlots={timeSlots}/>
         </TabsContent>
         <TabsContent value="ai-tools">
           <AiTools players={allPlayers} />

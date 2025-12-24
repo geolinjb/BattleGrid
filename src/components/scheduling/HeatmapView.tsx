@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { DAYS, TIME_SLOTS } from "@/lib/data";
+import { DAYS } from "@/lib/data";
 import type { Player, Day, TimeSlot, ScheduledEvent, EventType } from "@/lib/types";
 import { DiscordShare } from "./DiscordShare";
 import { useMemo, useState } from "react";
@@ -17,6 +17,7 @@ interface HeatmapViewProps {
   players: Player[];
   weekDates: Date[];
   events: ScheduledEvent[];
+  timeSlots: TimeSlot[];
 }
 
 interface SelectedSlot {
@@ -31,19 +32,19 @@ const EventIcon = ({type}: {type: EventType}) => {
   return <Shield className="h-4 w-4 text-white/90" />;
 }
 
-export function HeatmapView({ players, weekDates, events }: HeatmapViewProps) {
+export function HeatmapView({ players, weekDates, events, timeSlots }: HeatmapViewProps) {
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
 
   const availabilityCounts = useMemo(() => {
     const counts: { [day: string]: { [time: string]: number } } = {};
     for (const day of DAYS) {
       counts[day] = {};
-      for (const time of TIME_SLOTS) {
+      for (const time of timeSlots) {
         counts[day as Day][time as TimeSlot] = players.filter(p => p.availability[day as Day]?.[time as TimeSlot]).length;
       }
     }
     return counts;
-  }, [players]);
+  }, [players, timeSlots]);
 
   const getEventForSlot = (day: Day, time: TimeSlot) => {
     return events.find(event => event.day === day && event.time === time);
@@ -74,8 +75,8 @@ export function HeatmapView({ players, weekDates, events }: HeatmapViewProps) {
     return events.map(event => {
       const attendees = players.filter(p => p.availability[event.day]?.[event.time]);
       return { ...event, attendees };
-    }).sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day) || TIME_SLOTS.indexOf(a.time) - TIME_SLOTS.indexOf(b.time));
-  }, [events, players]);
+    }).sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day) || timeSlots.indexOf(a.time) - timeSlots.indexOf(b.time));
+  }, [events, players, timeSlots]);
 
   return (
       <>
@@ -132,7 +133,7 @@ export function HeatmapView({ players, weekDates, events }: HeatmapViewProps) {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {TIME_SLOTS.map((time) => (
+                  {timeSlots.map((time) => (
                     <TableRow key={time}>
                       <TableCell className="font-medium sticky left-0 bg-card z-10">{time}</TableCell>
                       {DAYS.map((day) => {
@@ -177,7 +178,7 @@ export function HeatmapView({ players, weekDates, events }: HeatmapViewProps) {
             </div>
           </CardContent>
           <CardFooter>
-            <DiscordShare players={players} availabilityCounts={availabilityCounts} />
+            <DiscordShare players={players} availabilityCounts={availabilityCounts} timeSlots={timeSlots} />
           </CardFooter>
 
           {selectedSlot && (

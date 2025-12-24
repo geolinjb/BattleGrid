@@ -2,7 +2,7 @@
 
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DAYS, TIME_SLOTS } from "@/lib/data";
+import { DAYS } from "@/lib/data";
 import type { Availability, Day, TimeSlot, ScheduledEvent, EventType } from "@/lib/types";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,7 @@ interface AvailabilityGridProps {
   onAvailabilityChange: (newAvailability: Availability) => void;
   weekDates: Date[];
   events: ScheduledEvent[];
+  timeSlots: TimeSlot[];
 }
 
 const EventIcon = ({type}: {type: EventType}) => {
@@ -20,7 +21,7 @@ const EventIcon = ({type}: {type: EventType}) => {
   return <Shield className="h-4 w-4" />;
 }
 
-export function AvailabilityGrid({ availability, onAvailabilityChange, weekDates, events }: AvailabilityGridProps) {
+export function AvailabilityGrid({ availability, onAvailabilityChange, weekDates, events, timeSlots }: AvailabilityGridProps) {
   
   const handleToggle = (day: Day, time: TimeSlot) => {
     const newAvailability = JSON.parse(JSON.stringify(availability));
@@ -37,13 +38,13 @@ export function AvailabilityGrid({ availability, onAvailabilityChange, weekDates
   
   const handleDaySelectToggle = (day: Day) => {
     const newAvailability = JSON.parse(JSON.stringify(availability));
-    const allSelected = TIME_SLOTS.every(time => newAvailability[day]?.[time]);
+    const allSelected = timeSlots.every(time => newAvailability[day]?.[time]);
     
     if (!newAvailability[day]) {
       newAvailability[day] = {};
     }
 
-    TIME_SLOTS.forEach(time => {
+    timeSlots.forEach(time => {
       newAvailability[day][time] = !allSelected;
     });
 
@@ -90,7 +91,7 @@ export function AvailabilityGrid({ availability, onAvailabilityChange, weekDates
               </TableRow>
             </TableHeader>
             <TableBody>
-              {TIME_SLOTS.map((time) => (
+              {timeSlots.map((time) => (
                 <TableRow key={time}>
                   <TableCell 
                     className="font-medium sticky left-0 bg-card z-10 cursor-pointer hover:bg-muted transition-colors"

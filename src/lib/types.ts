@@ -1,15 +1,4 @@
-export type TimeSlot =
-  | '4:30pm'
-  | '5:00pm'
-  | '5:30pm'
-  | '6:00pm'
-  | '6:30pm'
-  | '7:00pm'
-  | '7:30pm'
-  | '8:00pm'
-  | '8:30pm'
-  | '9:00pm'
-  | '9:30pm';
+export type TimeSlot = string;
 
 export type Day = 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday';
 

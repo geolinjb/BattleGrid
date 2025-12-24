@@ -10,7 +10,7 @@ export const DAYS: Day[] = [
   'Sunday',
 ];
 
-export const TIME_SLOTS: TimeSlot[] = [
+export const DEFAULT_TIME_SLOTS: TimeSlot[] = [
   '4:30pm',
   '5:00pm',
   '5:30pm',
